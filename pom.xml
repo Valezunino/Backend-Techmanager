@@ -30,6 +30,11 @@
 
     <dependencies>
 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
         <!-- API REST con Spring MVC -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
