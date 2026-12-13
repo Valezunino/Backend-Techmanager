@@ -7,6 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Base64;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.util.List;
 import java.util.Optional;
 
@@ -79,6 +84,10 @@ public class ProductoServiceImpl implements ProductoService {
             throw new IllegalArgumentException("Los productos por unidad requieren cantidades enteras");
         String url = producto.getImagenUrl();
         if (url == null || url.isBlank()) { producto.setImagenUrl(null); return; }
+        if (url.startsWith("data:image/jpeg;base64,")) {
+            producto.setImagenUrl(validarFoto(url));
+            return;
+        }
         try {
             URI uri = URI.create(url.trim());
             if (url.length() > 2048 || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme())) || uri.getHost() == null)
@@ -86,6 +95,31 @@ public class ProductoServiceImpl implements ProductoService {
             producto.setImagenUrl(url.trim());
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("La imagen debe ser una URL HTTP o HTTPS válida");
+        }
+    }
+
+    private String validarFoto(String foto) {
+        String contenido = foto.substring("data:image/jpeg;base64,".length());
+        if (contenido.isEmpty() || contenido.length() > 400000)
+            throw new IllegalArgumentException("La fotografía supera el tamaño permitido");
+        try {
+            byte[] bytes = Base64.getDecoder().decode(contenido);
+            if (bytes.length < 4 || bytes.length > 300000 || bytes[0] != (byte) 0xff || bytes[1] != (byte) 0xd8)
+                throw new IllegalArgumentException("La fotografía no es un JPEG válido");
+            try (var entrada = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+                var lectores = ImageIO.getImageReaders(entrada);
+                if (!lectores.hasNext()) throw new IllegalArgumentException("La fotografía no es válida");
+                var lector = lectores.next();
+                try {
+                    lector.setInput(entrada, true, true);
+                    if (!"JPEG".equalsIgnoreCase(lector.getFormatName()) || lector.getWidth(0) > 800 || lector.getHeight(0) > 800)
+                        throw new IllegalArgumentException("La fotografía debe ser JPEG y medir hasta 800 píxeles");
+                    if (lector.read(0) == null) throw new IllegalArgumentException("La fotografía no es válida");
+                } finally { lector.dispose(); }
+            }
+            return foto;
+        } catch (IOException | IllegalArgumentException ex) {
+            throw new IllegalArgumentException("La fotografía no es válida o supera el tamaño permitido");
         }
     }
 
