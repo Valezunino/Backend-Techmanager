@@ -98,6 +98,7 @@ public class ProductoServiceImpl implements ProductoService {
         }
     }
 
+    // La foto seleccionada se guarda en la columna TEXT imagen_url existente.
     private String validarFoto(String foto) {
         String contenido = foto.substring("data:image/jpeg;base64,".length());
         if (contenido.isEmpty() || contenido.length() > 400000)
@@ -115,7 +116,9 @@ public class ProductoServiceImpl implements ProductoService {
                     if (!"JPEG".equalsIgnoreCase(lector.getFormatName()) || lector.getWidth(0) > 800 || lector.getHeight(0) > 800)
                         throw new IllegalArgumentException("La fotografía debe ser JPEG y medir hasta 800 píxeles");
                     if (lector.read(0) == null) throw new IllegalArgumentException("La fotografía no es válida");
-                } finally { lector.dispose(); }
+                } finally {
+                    lector.dispose();
+                }
             }
             return foto;
         } catch (IOException | IllegalArgumentException ex) {
