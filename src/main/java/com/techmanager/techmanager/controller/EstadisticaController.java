@@ -16,4 +16,11 @@ public class EstadisticaController {
     public Map<String, Object> diaria(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
         return service.diaria(fecha);
     }
+
+    @GetMapping("/periodo")
+    public Map<String, Object> periodo(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return service.periodo(desde, hasta);
+    }
 }
